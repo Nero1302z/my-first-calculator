@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TRG calculator</title>
+<style>
+body{font-family:Arial;background:#1e1e1e;color:#fff;display:flex;flex-direction:column;align-items:center;padding:20px;}
+h1{margin-bottom:10px;}
+.mode-buttons{margin-bottom:20px;}
+button{margin:3px;padding:8px 12px;border:none;border-radius:6px;cursor:pointer;background:#333;color:#fff;transition:.2s;}
+button:hover{background:#555;}
+.section{display:none;width:100%;max-width:500px;}
+.active{display:block;}
+#calculator,#converter,#graph-container{background:#2b2b2b;padding:20px;border-radius:12px;margin-bottom:20px;}
+#display{width:100%;padding:10px;font-size:18px;margin-bottom:10px;}
+.buttons{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;}
+.history{margin-top:10px;font-size:14px;max-height:100px;overflow-y:auto;}
+.conv-row{display:flex;align-items:center;margin-bottom:10px;}
+.conv-row input{flex:1;padding:8px;margin-right:10px;}
+.conv-row select{flex:1;padding:8px;}
+.category{background:#444;margin:5px 0;padding:10px;border-radius:6px;cursor:pointer;text-align:center;font-weight:bold;}
+.category:hover{background:#666;}
+#graph-input,#x-value{width:80%;padding:8px;margin-bottom:10px;}
+canvas{background:#fff;border-radius:10px;}
+</style>
+</head>
+<body>
+<h1>Ultimate Calculator & Converter</h1>
+<div class="mode-buttons">
+<button onclick="showSection('calculator')">Calculator</button>
+<button onclick="showSection('graph')">Functions</button>
+<button onclick="showSection('converter')">Converter</button>
+</div>
+
+<!-- Calculator -->
+<div id="calculator" class="section active">
+<input type="text" id="display" readonly>
+<div class="buttons">
+<!-- Numbers & Operators -->
+<button onclick="append('7')">7</button>
+<button onclick="append('8')">8</button>
+<button onclick="append('9')">9</button>
+<button onclick="append('/')">/</button>
+<button onclick="sqrt()">√</button>
+<button onclick="power()">^</button>
+
+<button onclick="append('4')">4</button>
+<button onclick="append('5')">5</button>
+<button onclick="append('6')">6</button>
+<button onclick="append('*')">*</button>
+<button onclick="sin()">sin</button>
+<button onclick="cos()">cos</button>
+
+<button onclick="append('1')">1</button>
+<button onclick="append('2')">2</button>
+<button onclick="append('3')">3</button>
+<button onclick="append('-')">-</button>
+<button onclick="tan()">tan</button>
+<button onclick="rand()">rand</button>
+
+<button onclick="append('0')">0</button>
+<button onclick="append('.')">.</button>
+<button onclick="append('+')">+</button>
+<button onclick="log()">log</button>
+<button onclick="ln()">ln</button>
+<button onclick="exp()">exp</button>
+
+<button onclick="clearDisplay()">C</button>
+<button onclick="back()">⌫</button>
+<button onclick="calculate()" style="grid-column:span 3;">=</button>
+</div>
+<div class="history" id="history"></div>
+</div>
+
+<!-- Graph -->
+<div id="graph" class="section">
+<input type="text" id="graph-input" placeholder="Type function like sin(x) or x^2">
+<button onclick="plotGraph()">Plot Graph</button>
+<canvas id="graph-canvas" width="500" height="400"></canvas>
+<br>
+<input type="number" id="x-value" placeholder="Enter x to compute f(x)">
+<button onclick="computeFx()">Compute f(x)</button>
+<div id="fx-result" style="margin-top:10px;font-weight:bold;"></div>
+</div>
+
+<!-- Converter -->
+<div id="converter" class="section">
+<div class="category" onclick="setCategory('length')">Length (m)</div>
+<div class="category" onclick="setCategory('weight')">Weight (g)</div>
+<div class="category" onclick="setCategory('time')">Time (s)</div>
+<div class="category" onclick="setCategory('temperature')">Temperature (°C)</div>
+<div class="category" onclick="setCategory('data')">Data (B)</div>
+
+<div class="conv-box" id="conv-box" style="display:none;">
+<div class="conv-row">
+<input type="number" id="input1" placeholder="Value">
+<select id="unit1"></select>
+</div>
+<div class="conv-row">
+<input type="number" id="input2" placeholder="Value">
+<select id="unit2"></select>
+</div>
+</div>
+</div>
+
+<script>
+// Tabs
+function showSection(id){document.querySelectorAll('.section').forEach(sec=>sec.classList.remove('active'));document.getElementById(id).classList.add('active');}
+
+// Calculator
+const display=document.getElementById('display');
+const historyEl=document.getElementById('history');
+function append(val){display.value+=val;}
+function clearDisplay(){display.value='';}
+function back(){display.value=display.value.slice(0,-1);}
+function calculate(){
+try{
+let expr=display.value.replace(/√/g,'Math.sqrt').replace(/sin/g,'Math.sin').replace(/cos/g,'Math.cos').replace(/tan/g,'Math.tan').replace(/log/g,'Math.log10').replace(/ln/g,'Math.log').replace(/exp/g,'Math.exp').replace(/\^/g,'**');
+let result=eval(expr);
+historyEl.innerHTML+=display.value+' = '+result+'<br>';
+display.value=result;
+}catch{display.value='Error'; setTimeout(()=>display.value='',800);}
+}
+function sqrt(){display.value+='√(';}
+function power(){display.value+='^(';}
+function sin(){display.value+='sin(';}
+function cos(){display.value+='cos(';}
+function tan(){display.value+='tan(';}
+function log(){display.value+='log(';}
+function ln(){display.value+='ln(';}
+function exp(){display.value+='exp(';}
+function rand(){display.value+=Math.random();}
+
+// Graph
+function safeEval(expr,x){
+try{
+const mathExpr = expr.replace(/sin/g,'Math.sin')
+                     .replace(/cos/g,'Math.cos')
+                     .replace(/tan/g,'Math.tan')
+                     .replace(/sqrt/g,'Math.sqrt')
+                     .replace(/log/g,'Math.log10')
+                     .replace(/ln/g,'Math.log')
+                     .replace(/\^/g,'**')
+                     .replace(/x/g,'('+x+')');
+return eval(mathExpr);
+}catch{return NaN;}
+}
+function plotGraph(){
+const expr=document.getElementById('graph-input').value;
+const canvas=document.getElementById('graph-canvas');
+const ctx=canvas.getContext('2d');
+ctx.clearRect(0,0,canvas.width,canvas.height);
+// axis
+ctx.strokeStyle="#000";
+ctx.beginPath();
+ctx.moveTo(0,canvas.height/2);
+ctx.lineTo(canvas.width,canvas.height/2);
+ctx.moveTo(canvas.width/2,0);
+ctx.lineTo(canvas.width/2,canvas.height);
+ctx.stroke();
+// plot
+ctx.strokeStyle="blue";
+ctx.beginPath();
+for(let px=0;px<canvas.width;px++){
+let x=(px-canvas.width/2)/40;
+let y=safeEval(expr,x);
+let py=canvas.height/2 - y*40;
+if(px===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+}
+ctx.stroke();
+}
+function computeFx(){
+const xVal=parseFloat(document.getElementById('x-value').value);
+const expr=document.getElementById('graph-input').value;
+const result=safeEval(expr,xVal);
+document.getElementById('fx-result').innerText='f('+xVal+') = '+result;
+}
+
+// Converter
+const unitCategories={
+length:{type:"ratio",units:{nm:1e-9,µm:1e-6,mm:1e-3,cm:1e-2,m:1,km:1e3,mi:1609.34,yd:0.9144,ft:0.3048,in:0.0254}},
+weight:{type:"ratio",units:{mg:1e-3,g:1,kg:1e3,t:1e6,lb:453.592,oz:28.3495}},
+time:{type:"ratio",units:{ms:0.001,s:1,min:60,h:3600,day:86400}},
+temperature:{type:"custom",units:["C","F","K"],convert:function(value,from,to){if(from===to)return value;let c;if(from==="C")c=value;else if(from==="F")c=(value-32)*5/9;else if(from==="K")c=value-273.15;if(to==="C")return c;if(to==="F")return c*9/5+32;if(to==="K")return c+273.15}},
+data:{type:"ratio",units:{B:1,KB:1024,MB:1024**2,GB:1024**3,TB:1024**4}}
+};
+let currentCategory=null;
+function setCategory(cat){
+currentCategory=unitCategories[cat];
+const unit1=document.getElementById("unit1");
+const unit2=document.getElementById("unit2");
+unit1.innerHTML="";unit2.innerHTML="";
+if(currentCategory.type==="ratio"){Object.keys(currentCategory.units).forEach(u=>{unit1.innerHTML+=`<option value="${u}">${u}</option>`;unit2.innerHTML+=`<option value="${u}">${u}</option>`;});}
+else if(currentCategory.type==="custom"){currentCategory.units.forEach(u=>{unit1.innerHTML+=`<option value="${u}">${u}</option>`;unit2.innerHTML+=`<option value="${u}">${u}</option>`;});}
+document.getElementById("conv-box").style.display="block";
+}
+function convert(fromInput,fromUnit,toInput,toUnit){
+if(!currentCategory)return;
+let val=parseFloat(fromInput.value);
+if(isNaN(val)){toInput.value='';return;}
+if(currentCategory.type==="ratio"){
+const baseVal=val*currentCategory.units[fromUnit.value];
+toInput.value=baseVal/currentCategory.units[toUnit.value];
+}else if(currentCategory.type==="custom"){
+toInput.value=currentCategory.convert(val,fromUnit.value,toUnit.value);
+}
+}
+const input1=document.getElementById('input1');
+const input2=document.getElementById('input2');
+const unit1=document.getElementById('unit1');
+const unit2=document.getElementById('unit2');
+input1.addEventListener('input',()=>convert(input1,unit1,input2,unit2));
+unit1.addEventListener('change',()=>convert(input1,unit1,input2,unit2));
+input2.addEventListener('input',()=>convert(input2,unit2,input1,unit1));
+unit2.addEventListener('change',()=>convert(input2,unit2,input1,unit1));
+</script>
+</body>
+</html>
